@@ -5,6 +5,8 @@ mini-batch gradient descent, no ML library), compared with logistic regression, 
 SVM and k-nearest neighbors on the UCI Cleveland heart disease data, plus **Heart Check**, a small
 web app that runs the trained network in the browser.
 
+**▶ Try it live: https://chretienb.github.io/heart-disease-prediction/**
+
 ![Heart Check app](docs/heart-check-app.png)
 
 ## Results (61 held-out test patients)
