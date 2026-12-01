@@ -40,8 +40,22 @@
   .round svg { width: 20px; height: 20px; }
 
   main { padding: 64px 16px 130px; }
-  .view { max-width: 680px; margin: 0 auto; animation: in .3s ease; }
-  @keyframes in { from { opacity: 0; transform: translateY(6px); } }
+  .view { max-width: 680px; margin: 0 auto; }
+  .view.enter { animation: viewIn .35s cubic-bezier(.2,.8,.2,1); }
+  .view.enter .card { animation: cardIn .5s cubic-bezier(.2,.85,.25,1) both; animation-delay: calc(var(--d, 0) * 45ms); }
+  @keyframes viewIn { from { opacity: 0; } }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(18px) scale(.985); } }
+  /* press feedback: shrink on press, spring back */
+  .capsule, .round, .text-btn, .prow, .seg button, .stepper button, .tab, .close, .file-btn {
+    transition: transform .22s cubic-bezier(.3,1.5,.5,1), background .2s, color .2s, opacity .2s; }
+  .capsule:active, .round:active, .close:active { transform: scale(.94); }
+  .text-btn:active { opacity: .5; }
+  .prow:active { transform: scale(.98); }
+  .seg button:active { transform: scale(.95); }
+  .stepper button:active { transform: scale(.86); }
+  .tab:active { transform: scale(.94); }
+  .bump { animation: bump .38s cubic-bezier(.3,1.6,.5,1); }
+  @keyframes bump { 35% { transform: scale(1.12); } }
   .large { font-size: 34px; font-weight: 700; letter-spacing: .37px; margin: 6px 4px 14px; }
 
   /* ---------- cards ---------- */
@@ -59,7 +73,6 @@
   .close svg { width: 12px; height: 12px; }
   .capsule { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 16px; border-radius: 99px;
     background: var(--blue); color: #fff; font-size: 17px; font-weight: 600; }
-  .capsule:active { opacity: .75; }
   .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
 
   /* rows inside cards */
@@ -81,15 +94,19 @@
   .stepper button { width: 44px; display: grid; place-items: center; font-size: 21px; line-height: 1; }
   .stepper button + button { border-left: .5px solid var(--tertiary); }
   .stepper button:active { background: var(--fill-2); }
-  .seg { display: flex; background: var(--fill); border-radius: 10px; padding: 2px; }
+  .seg { display: flex; background: var(--fill); border-radius: 10px; padding: 2px; position: relative; isolation: isolate; }
+  .seg .thumb { position: absolute; top: 2px; bottom: 2px; left: 2px; width: 0; border-radius: 8px; background: var(--seg-on); box-shadow: 0 3px 8px rgba(0,0,0,.12), 0 1px 1px rgba(0,0,0,.04); z-index: -1; transition: left .32s cubic-bezier(.3,1.25,.5,1), width .32s cubic-bezier(.3,1.25,.5,1), opacity .2s; }
   .seg button { flex: 1; font-size: 13px; font-weight: 500; padding: 7px 4px; border-radius: 8px; white-space: nowrap; transition: background .2s; }
-  .seg button.on { background: var(--seg-on); box-shadow: 0 3px 8px rgba(0,0,0,.12); font-weight: 600; }
+  .seg button.on { font-weight: 600; }
   .row .seg.small { flex: 0 0 auto; min-width: 150px; }
   .switch { width: 51px; height: 31px; border-radius: 16px; background: var(--fill-2); position: relative; transition: background .25s; flex: none; }
   .switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%;
     background: #fff; box-shadow: 0 3px 8px rgba(0,0,0,.15), 0 3px 1px rgba(0,0,0,.06); transition: transform .25s; }
   .switch.on { background: var(--green); }
   .switch.on::after { transform: translateX(20px); }
+  .switch::after { transition: transform .3s cubic-bezier(.3,1.3,.5,1), width .2s; }
+  .switch:active::after { width: 33px; }
+  .switch.on:active::after { transform: translateX(14px); }
   .menu { position: relative; display: flex; align-items: center; }
   .menu select { appearance: none; -webkit-appearance: none; font: inherit; color: var(--secondary); background: none;
     border: 0; text-align: right; padding-right: 18px; cursor: pointer; outline: none; }
@@ -193,7 +210,6 @@
     body[data-tab=patients] .bar-title { opacity: 0; }
   }
   /* phones and small tablets: one clean column, most useful card first */
-  .pat-grid { grid-template-columns: minmax(0, 1fr); }
   .pat-list, .pat-side, .pat-side .card { min-width: 0; }
   .net-labels { display: grid; grid-template-columns: 30% 40% 30%; text-align: center; font-size: 13px; color: var(--secondary); margin-top: -2px; }
   @media (max-width: 999px) {
@@ -201,8 +217,22 @@
     .pat-side { display: contents; }
     .pat-side > .card:first-child { order: 1; }
     .pat-list { order: 2; }
-    .pat-side > .card:last-child { order: 3; }
   }
+  .import-pill { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 13px; border-radius: 99px;
+    background: color-mix(in srgb, var(--blue) 12%, transparent); color: var(--blue); font-size: 14px; font-weight: 600; }
+  .import-pill svg { width: 16px; height: 16px; }
+  .import-pill:hover { background: color-mix(in srgb, var(--blue) 18%, transparent); }
+  .import-pill { transition: transform .22s cubic-bezier(.3,1.5,.5,1), background .2s; }
+  .import-pill:active { transform: scale(.93); }
+  .drop-overlay { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 24px;
+    background: rgba(242,242,247,.55); -webkit-backdrop-filter: blur(14px) saturate(160%); backdrop-filter: blur(14px) saturate(160%);
+    opacity: 0; pointer-events: none; transition: opacity .2s; }
+  .drop-overlay.show { opacity: 1; pointer-events: auto; }
+  .drop-target { width: min(520px, 100%); padding: 48px 24px; border-radius: 28px; border: 2px dashed var(--blue); background: rgba(255,255,255,.7);
+    display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; transform: scale(.96); transition: transform .3s cubic-bezier(.3,1.4,.5,1); }
+  .drop-overlay.show .drop-target { transform: scale(1); }
+  .drop-target svg { width: 44px; height: 44px; color: var(--blue); }
+  .drop-target b { font-size: 22px; } .drop-target span { font-size: 15px; color: var(--secondary); }
   /* ---------- model tab ---------- */
   .stat-row { display: flex; gap: 12px; }
   .stat { flex: 1; background: var(--card-2); border-radius: 16px; padding: 12px 14px; min-width: 0; }
@@ -364,7 +394,7 @@
     <div class="pat-grid">
       <div class="pat-side">
         <div class="card" style="--accent: var(--blue)">
-          <div class="card-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Find a Patient</div>
+          <div class="card-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Find a Patient<button class="import-pill" id="pickFile" title="Import a CSV in the UCI format (13 values per row, optional diagnosis, ? for missing)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>Import CSV</button></div>
           <div class="search">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
             <input id="q" placeholder="Number, age or sex" autocomplete="off">
@@ -377,16 +407,7 @@
             <div class="stat"><b id="stRight">–</b><span>predicted right</span></div>
           </div>
         </div>
-        <div class="card" style="--accent: var(--indigo)">
-          <div class="card-h"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 2h8l6 6v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm7 1.5V9h5.5z"/></svg>Import a File</div>
-          <div class="drop" id="drop">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V6M8 10l4-4 4 4"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
-            <span>Drop a CSV here or</span>
-            <button class="capsule" id="pickFile">Choose File</button>
-          </div>
-          <input type="file" id="fileInput" accept=".data,.csv,.txt" hidden>
-          <p class="footnote" style="margin:10px 2px 0">UCI format: 13 values per row, optionally followed by the diagnosis. "?" for missing.</p>
-        </div>
+        <input type="file" id="fileInput" accept=".data,.csv,.txt" hidden>
       </div>
       <div class="card pat-list" style="--accent: var(--blue)">
         <div class="card-h"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="8" r="3.6"/><path d="M2.5 19c.5-3.6 3.2-5.8 6.5-5.8s6 2.2 6.5 5.8c.1.4-.2.8-.7.8H3.2c-.5 0-.8-.4-.7-.8z"/><circle cx="17" cy="9" r="2.8"/><path d="M15.6 13.5c.4-.1.9-.1 1.4-.1 2.7 0 4.8 1.8 5.2 4.6.1.4-.2.7-.6.7h-4.3c-.3-2-1-3.8-1.7-5.2z"/></svg><span id="listTitle">Held-Out Patients</span><span class="aside" id="listCount"></span></div>
@@ -462,6 +483,10 @@
   <button class="tab" data-tab="model">
     <svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="8" height="8" rx="2.2"/><rect x="13" y="3" width="8" height="8" rx="2.2"/><rect x="3" y="13" width="8" height="8" rx="2.2"/><rect x="13" y="13" width="8" height="8" rx="2.2"/></svg>Model</button>
 </nav>
+<div class="drop-overlay" id="dropOverlay" aria-hidden="true"><div class="drop-target">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+  <b>Drop to import</b><span>CSV in the UCI format</span>
+</div></div>
 <div class="toast" id="toast"></div>
 
 <script src="model.js"></script>
@@ -522,7 +547,7 @@
         input.addEventListener("input", () => { const v = parseFloat(input.value); if (!isNaN(v)) set(r.k, v); });
         input.addEventListener("blur", () => { set(r.k, clamp(state[r.k], r)); sync(); });
         row.querySelectorAll(".stepper button").forEach((b) => b.addEventListener("click", () => {
-          set(r.k, clamp(Math.round((state[r.k] + r.step * +b.dataset.d) * 10) / 10, r)); sync();
+          set(r.k, clamp(Math.round((state[r.k] + r.step * +b.dataset.d) * 10) / 10, r)); sync(); pop(input);
         }));
         controls[r.k] = () => { if (document.activeElement !== input) input.value = fmt(r.k, state[r.k]); };
       } else if (r.type === "seg") {
@@ -553,16 +578,47 @@
 
   function clamp(v, r) { return v == null || isNaN(v) ? DEFAULTS[r.k] : Math.min(r.max, Math.max(r.min, v)); }
   function set(k, v) { if (state[k] === v) return; state[k] = v; if (loaded) loaded.edited = true; update(); }
-  function sync() { Object.values(controls).forEach((f) => f()); }
+  function sync() { Object.values(controls).forEach((f) => f()); requestAnimationFrame(placeThumbs); }
+
+  // ---------- motion helpers ----------
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function pop(el) { if (reduce) return; el.classList.remove("bump"); void el.offsetWidth; el.classList.add("bump"); }
+  let shownPct = null, pctRaf = 0;
+  function animatePct(target) {
+    const el = $("pct");
+    if (reduce || shownPct === null) { shownPct = target; el.textContent = target; return; }
+    const from = shownPct, t0 = performance.now();
+    cancelAnimationFrame(pctRaf);
+    const step = (now) => {
+      const k = Math.min(1, (now - t0) / 650), e = 1 - Math.pow(1 - k, 3);
+      shownPct = Math.round(from + (target - from) * e); el.textContent = shownPct;
+      if (k < 1) pctRaf = requestAnimationFrame(step);
+    };
+    pctRaf = requestAnimationFrame(step);
+  }
+  function placeThumb(seg) {
+    let t = seg.querySelector(":scope > .thumb");
+    if (!t) { t = document.createElement("span"); t.className = "thumb"; t.setAttribute("aria-hidden", "true"); seg.prepend(t); }
+    const on = seg.querySelector(":scope > button.on");
+    if (!on || !on.offsetWidth) { t.style.opacity = 0; return; }
+    t.style.opacity = 1; t.style.left = on.offsetLeft + "px"; t.style.width = on.offsetWidth + "px";
+  }
+  const segRO = new ResizeObserver((es) => es.forEach((e) => placeThumb(e.target)));
+  function placeThumbs() {
+    document.querySelectorAll(".seg").forEach((sg) => { if (!sg.dataset.watched) { sg.dataset.watched = "1"; segRO.observe(sg); } placeThumb(sg); });
+  }
+  document.addEventListener("click", () => requestAnimationFrame(placeThumbs));
 
   // ---------- result ----------
   function update() {
     const p = Predict.predictNN(state, M), q = Predict.predictLR(state, M), likely = p >= 0.5;
-    $("pct").textContent = Math.round(p * 100);
+    animatePct(Math.round(p * 100));
     $("ringBar").style.strokeDashoffset = (314.16 * (1 - Math.max(p, 0.004))).toFixed(2);
     $("ringBar").style.stroke = likely ? "url(#gRed)" : "url(#gGreen)";
     $("ringTrack").style.stroke = likely ? "rgba(255,59,48,.16)" : "rgba(52,199,89,.16)";
-    $("verdict").textContent = likely ? "Heart disease likely" : "Heart disease unlikely";
+    const vText = likely ? "Heart disease likely" : "Heart disease unlikely";
+    if ($("verdict").textContent !== vText && $("verdict").textContent !== "–") pop($("verdict"));
+    $("verdict").textContent = vText;
     $("verdict").style.color = likely ? "var(--red)" : "var(--green)";
     const conf = Math.abs(p - 0.5) * 2;
     $("verdictSub").textContent = conf > 0.6 ? "The model is confident." : conf > 0.25 ? "The model is moderately confident." : "Borderline: close to 50 / 50.";
@@ -596,6 +652,10 @@
     $("resetBtn").style.visibility = tab === "check" ? "visible" : "hidden";
     $("toPatients").style.visibility = tab === "patients" ? "hidden" : "visible";
     scrollTo({ top: 0 }); onScroll();
+    const view = $("tab-" + tab);
+    view.querySelectorAll(".card").forEach((c, i) => c.style.setProperty("--d", Math.min(i, 8)));
+    view.classList.remove("enter"); void view.offsetWidth; view.classList.add("enter");
+    requestAnimationFrame(placeThumbs);
   }
   document.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () => go(t.dataset.tab)));
   ["toPatients", "loadBtn", "promoBtn"].forEach((id) => $(id).addEventListener("click", () => go("patients")));
@@ -668,10 +728,17 @@
   }
   $("pickFile").addEventListener("click", () => $("fileInput").click());
   $("fileInput").addEventListener("change", (e) => { readFile(e.target.files[0]); e.target.value = ""; });
-  const drop = $("drop");
-  ["dragenter", "dragover"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("over"); }));
-  ["dragleave", "drop"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
-  drop.addEventListener("drop", (e) => readFile(e.dataTransfer.files[0]));
+  // drop a CSV anywhere on the page
+  let dragDepth = 0;
+  const hasFiles = (e) => e.dataTransfer && [...e.dataTransfer.types].includes("Files");
+  addEventListener("dragenter", (e) => { if (!hasFiles(e)) return; e.preventDefault(); dragDepth++; $("dropOverlay").classList.add("show"); });
+  addEventListener("dragover", (e) => { if (hasFiles(e)) e.preventDefault(); });
+  addEventListener("dragleave", (e) => { if (!hasFiles(e)) return; if (--dragDepth <= 0) { dragDepth = 0; $("dropOverlay").classList.remove("show"); } });
+  addEventListener("drop", (e) => {
+    if (!hasFiles(e)) return; e.preventDefault(); dragDepth = 0; $("dropOverlay").classList.remove("show");
+    if (document.body.dataset.tab !== "patients") go("patients");
+    readFile(e.dataTransfer.files[0]);
+  });
 
   // ---------- model tab ----------
   const nn = M.all_models["Neural Network (scratch)"].test;
