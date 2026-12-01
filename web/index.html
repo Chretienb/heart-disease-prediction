@@ -233,6 +233,9 @@
   .drop-overlay.show .drop-target { transform: scale(1); }
   .drop-target svg { width: 44px; height: 44px; color: var(--blue); }
   .drop-target b { font-size: 22px; } .drop-target span { font-size: 15px; color: var(--secondary); }
+  .sample-link { display: inline-flex; align-items: center; gap: 6px; margin-top: 14px; font-size: 14px; font-weight: 600; color: var(--blue); text-decoration: none; }
+  .sample-link svg { width: 16px; height: 16px; }
+  .sample-link:active { opacity: .5; }
   /* ---------- model tab ---------- */
   .stat-row { display: flex; gap: 12px; }
   .stat { flex: 1; background: var(--card-2); border-radius: 16px; padding: 12px 14px; min-width: 0; }
@@ -406,6 +409,7 @@
             <div class="stat"><b id="stTotal">–</b><span>patients</span></div>
             <div class="stat"><b id="stRight">–</b><span>predicted right</span></div>
           </div>
+          <a class="sample-link" href="sample-patients.csv" download="sample-patients.csv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>No CSV? Download a sample file</a>
         </div>
         <input type="file" id="fileInput" accept=".data,.csv,.txt" hidden>
       </div>
