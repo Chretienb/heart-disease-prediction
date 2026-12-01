@@ -1,0 +1,675 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Heart Check</title>
+<style>
+  /* ---------- Apple Health palette ---------- */
+  :root {
+    color-scheme: light;
+    --bg: #F2F2F7; --card: #FFFFFF; --card-2: #F2F2F7; --label: #000000;
+    --secondary: rgba(60,60,67,.6); --tertiary: rgba(60,60,67,.3); --sep: rgba(60,60,67,.14);
+    --fill: rgba(118,118,128,.12); --fill-2: rgba(118,118,128,.2); --seg-on: #FFFFFF;
+    --blue: #007AFF; --red: #FF3B30; --green: #34C759;
+    --pink: #FF2D55; --orange: #FF9500; --purple: #AF52DE; --indigo: #5856D6; --cyan: #32ADE6;
+    --bar: rgba(242,242,247,.78); --glass: rgba(255,255,255,.62); --glass-edge: rgba(255,255,255,.8);
+    --glass-on: rgba(0,0,0,.06); --shadow: 0 1px 2px rgba(0,0,0,.04);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; background: var(--bg); color: var(--label); }
+  body { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+    font-size: 17px; line-height: 1.29; -webkit-font-smoothing: antialiased; min-height: 100vh; }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  svg { display: block; }
+
+  /* ---------- top bar ---------- */
+  .bar { position: fixed; top: 0; left: 0; right: 0; z-index: 20; height: 56px;
+    display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0 max(16px, calc((100vw - var(--cw, 680px)) / 2 + 16px));
+    transition: background .25s, border-color .25s; border-bottom: .5px solid transparent; }
+  .bar.solid { background: var(--bar); -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%);
+    border-bottom-color: var(--sep); }
+  .bar-title { font-weight: 600; font-size: 17px; opacity: 0; transition: opacity .2s; }
+  .bar.solid .bar-title { opacity: 1; }
+  .bar .left { justify-self: start; } .bar .right { justify-self: end; }
+  .text-btn { color: var(--blue); font-size: 17px; }
+  .round { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center;
+    background: var(--glass); border: .5px solid var(--glass-edge);
+    -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%); color: var(--label); }
+  .round svg { width: 20px; height: 20px; }
+
+  main { padding: 64px 16px 130px; }
+  .view { max-width: 680px; margin: 0 auto; animation: in .3s ease; }
+  @keyframes in { from { opacity: 0; transform: translateY(6px); } }
+  .large { font-size: 34px; font-weight: 700; letter-spacing: .37px; margin: 6px 4px 14px; }
+
+  /* ---------- cards ---------- */
+  .card { background: var(--card); border-radius: 26px; padding: 20px; box-shadow: var(--shadow); }
+  .stack > * + * { margin-top: 16px; }
+  .card-h { display: flex; align-items: center; gap: 8px; color: var(--accent, var(--pink)); font-weight: 600; font-size: 17px; margin-bottom: 8px; }
+  .card-h svg { width: 22px; height: 22px; flex: none; }
+  .card-h .aside { margin-left: auto; color: var(--secondary); font-weight: 400; font-size: 15px; }
+  .promo { display: grid; grid-template-columns: 64px 1fr; gap: 16px; position: relative; padding-right: 48px; }
+  .promo .icon { width: 64px; height: 64px; }
+  .promo h3 { margin: 0 0 6px; font-size: 20px; font-weight: 600; letter-spacing: .38px; }
+  .promo p { margin: 0 0 14px; font-size: 17px; line-height: 1.35; }
+  .close { position: absolute; top: 16px; right: 16px; width: 30px; height: 30px; border-radius: 50%; background: var(--fill);
+    display: grid; place-items: center; color: var(--secondary); }
+  .close svg { width: 12px; height: 12px; }
+  .capsule { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 16px; border-radius: 99px;
+    background: var(--blue); color: #fff; font-size: 17px; font-weight: 600; }
+  .capsule:active { opacity: .75; }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+
+  /* rows inside cards */
+  .rows { margin: 4px -4px -8px; }
+  .row { display: flex; align-items: center; min-height: 48px; padding: 7px 4px; gap: 12px; position: relative; }
+  .row + .row::before { content: ""; position: absolute; top: 0; left: 4px; right: 0; height: .5px; background: var(--sep); }
+  .row .lbl { flex: 1; min-width: 0; }
+  .row .lbl small { display: block; color: var(--secondary); font-size: 13px; margin-top: 1px; }
+  .row .lbl small.miss { color: var(--orange); }
+  .row.stack-row { flex-direction: column; align-items: stretch; gap: 9px; padding-top: 11px; padding-bottom: 12px; }
+
+  .num { display: flex; align-items: center; gap: 8px; }
+  .num input { width: 56px; text-align: right; font: inherit; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--label);
+    background: none; border: 0; outline: none; -moz-appearance: textfield; border-radius: 6px; padding: 2px 4px; }
+  .num input:focus { background: var(--fill); }
+  .num input::-webkit-inner-spin-button, .num input::-webkit-outer-spin-button { -webkit-appearance: none; }
+  .num .unit { color: var(--secondary); font-size: 15px; min-width: 46px; }
+  .stepper { display: flex; background: var(--fill); border-radius: 9px; height: 32px; }
+  .stepper button { width: 44px; display: grid; place-items: center; font-size: 21px; line-height: 1; }
+  .stepper button + button { border-left: .5px solid var(--tertiary); }
+  .stepper button:active { background: var(--fill-2); }
+  .seg { display: flex; background: var(--fill); border-radius: 10px; padding: 2px; }
+  .seg button { flex: 1; font-size: 13px; font-weight: 500; padding: 7px 4px; border-radius: 8px; white-space: nowrap; transition: background .2s; }
+  .seg button.on { background: var(--seg-on); box-shadow: 0 3px 8px rgba(0,0,0,.12); font-weight: 600; }
+  .row .seg.small { flex: 0 0 auto; min-width: 150px; }
+  .switch { width: 51px; height: 31px; border-radius: 16px; background: var(--fill-2); position: relative; transition: background .25s; flex: none; }
+  .switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%;
+    background: #fff; box-shadow: 0 3px 8px rgba(0,0,0,.15), 0 3px 1px rgba(0,0,0,.06); transition: transform .25s; }
+  .switch.on { background: var(--green); }
+  .switch.on::after { transform: translateX(20px); }
+  .menu { position: relative; display: flex; align-items: center; }
+  .menu select { appearance: none; -webkit-appearance: none; font: inherit; color: var(--secondary); background: none;
+    border: 0; text-align: right; padding-right: 18px; cursor: pointer; outline: none; }
+  .menu svg { position: absolute; right: 0; width: 12px; height: 12px; pointer-events: none; color: var(--secondary); }
+
+  /* ---------- result card ---------- */
+  .big { display: flex; align-items: baseline; gap: 4px; margin-top: 2px; flex-wrap: wrap; }
+  .big b { font-size: 56px; font-weight: 700; letter-spacing: -1px; font-variant-numeric: tabular-nums; line-height: 1.05; }
+  .big span { font-size: 22px; font-weight: 600; color: var(--secondary); }
+  .big small { font-size: 15px; color: var(--secondary); margin-left: 6px; }
+  .verdict { font-size: 20px; font-weight: 600; margin: 4px 0 2px; }
+  .verdict-sub { font-size: 15px; color: var(--secondary); }
+  .gauge { position: relative; height: 8px; border-radius: 4px; margin: 18px 0 6px;
+    background: linear-gradient(90deg, var(--green), #FFD60A 50%, var(--red)); }
+  .knob { position: absolute; top: 50%; width: 20px; height: 20px; border-radius: 50%; background: #fff;
+    border: 3px solid var(--label); transform: translate(-50%, -50%); box-shadow: 0 2px 6px rgba(0,0,0,.3);
+    transition: left .6s cubic-bezier(.2,.8,.2,1); }
+  .scale { display: flex; justify-content: space-between; font-size: 12px; color: var(--secondary); }
+  .ring-wrap { text-align: center; padding: 4px 0 2px; }
+  .ring { position: relative; width: clamp(164px, 24vh, 200px); aspect-ratio: 1; margin: 6px auto 10px; }
+  .ring svg { width: 100%; height: 100%; overflow: visible; }
+  .ring-track { stroke: rgba(52,199,89,.18); transition: stroke .4s; }
+  .ring-bar { stroke: url(#gGreen); transition: stroke-dashoffset .8s cubic-bezier(.2,.8,.2,1);
+  }
+  .ring-val { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+  .ring-val b { font-size: clamp(38px, 5.6vh, 48px); font-weight: 700; letter-spacing: -1px; font-variant-numeric: tabular-nums; line-height: 1; }
+  .ring-val b small { font-size: .5em; font-weight: 600; color: var(--secondary); margin-left: 2px; letter-spacing: 0; }
+  .ring-val > span { font-size: 12px; color: var(--secondary); margin-top: 4px; }
+  .tag { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .pill { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 600; padding: 3px 10px; border-radius: 99px; white-space: nowrap; }
+  .pill.good { color: var(--green); background: color-mix(in srgb, var(--green) 16%, transparent); }
+  .pill.bad { color: var(--red); background: color-mix(in srgb, var(--red) 16%, transparent); }
+  .footnote { font-size: 13px; color: var(--secondary); margin: 12px 8px 0; line-height: 1.38; }
+
+  /* ---------- check tab layout ---------- */
+  .check-grid { display: grid; gap: 16px; }
+  #form { display: flex; flex-direction: column; gap: 16px; }
+  .fcol { display: contents; }
+  @media (min-width: 1000px) {
+    #tab-check { max-width: 1240px; width: 100%; }
+    body[data-tab=check] { --cw: 1240px; }
+    body[data-tab=check] main { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; padding-top: 60px; padding-bottom: 96px; }
+    body[data-tab=check] .bar-title { opacity: 1; }
+    #promo, #tab-check > .footnote { display: none; }
+    #tab-check > .large { display: none; }
+    .check-grid { grid-template-columns: 330px minmax(0, 1fr); gap: 16px; align-items: start; }
+    #form { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+    .fcol { display: flex; flex-direction: column; gap: 16px; }
+    #tab-check .card { padding: clamp(14px, 2.4vh, 22px) 18px; }
+    #tab-check .card-h { margin-bottom: 2px; }
+    #tab-check .row { min-height: clamp(44px, 6.2vh, 56px); padding-top: 4px; padding-bottom: 4px; }
+    #tab-check .row.stack-row { flex-direction: row; align-items: center; gap: 12px; }
+    #tab-check .row.stack-row .seg { flex: 0 1 250px; }
+    #tab-check .seg button { padding: 6px 8px; }
+    .check-grid, #form, .fcol { gap: clamp(14px, 2vh, 20px) !important; }
+  }
+  @media (min-width: 1000px) and (min-height: 760px) {
+    #tab-check > .large { display: block; margin-top: 0; }
+    body[data-tab=check] .bar-title { opacity: 0; }
+    body[data-tab=check] .bar.solid .bar-title { opacity: 1; }
+  }
+
+  /* ---------- patients tab ---------- */
+  .search { display: flex; align-items: center; gap: 6px; background: var(--fill); border-radius: 11px; padding: 8px 10px; }
+  .search svg { width: 17px; height: 17px; color: var(--secondary); flex: none; }
+  .search input { flex: 1; min-width: 0; border: 0; background: none; font: inherit; color: var(--label); outline: none; }
+  .list .row { padding: 8px 4px; }
+  .prow { width: 100%; text-align: left; border-radius: 10px; }
+  .prow:hover { background: var(--fill); }
+  .prow .lbl small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .prow .risk { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; width: 46px; text-align: right; }
+  .chev { width: 8px; height: 13px; color: var(--tertiary); flex: none; }
+  .empty { text-align: center; color: var(--secondary); font-size: 15px; padding: 26px 8px; }
+  .drop { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 28px 16px; border-radius: 18px;
+    border: 1.5px dashed color-mix(in srgb, var(--blue) 45%, transparent); text-align: center; transition: .2s; }
+  .drop.over { background: color-mix(in srgb, var(--blue) 12%, transparent); border-color: var(--blue); }
+  .drop svg { width: 36px; height: 36px; color: var(--blue); }
+  .drop b { font-size: 17px; } .drop span { font-size: 15px; color: var(--secondary); }
+
+  .pat-grid { display: grid; gap: 16px; }
+  .pat-side { display: flex; flex-direction: column; gap: 16px; }
+  .drop { flex-direction: row; flex-wrap: wrap; justify-content: center; padding: 18px 14px; gap: 10px; }
+  .drop svg { width: 26px; height: 26px; }
+  @media (min-width: 1000px) {
+    #tab-patients { max-width: 1240px; width: 100%; display: flex; flex-direction: column; }
+    body[data-tab=patients] { --cw: 1240px; overflow: hidden; }
+    body[data-tab=patients] main { height: 100vh; display: flex; flex-direction: column; padding-top: 60px; padding-bottom: 96px; }
+    body[data-tab=patients] #tab-patients { flex: 1; min-height: 0; }
+    body[data-tab=patients] .bar-title { opacity: 1; }
+    #tab-patients > .large { display: none; }
+    .pat-grid { flex: 1; min-height: 0; grid-template-columns: 330px minmax(0, 1fr); align-items: stretch; }
+    .pat-list { display: flex; flex-direction: column; min-height: 0; }
+    .list-scroll { flex: 1; min-height: 0; overflow-y: auto; margin: 0 -10px; padding: 0 10px; overscroll-behavior: contain; }
+    .list-scroll .list { display: grid; grid-template-columns: 1fr 1fr; column-gap: 24px; margin: 0; }
+    .list-scroll .list .row + .row::before { display: none; }
+    .list-scroll .list .row { border-bottom: .5px solid var(--sep); border-radius: 0; }
+    .list-scroll .list .prow:hover { border-radius: 10px; }
+  }
+  @media (min-width: 1000px) and (min-height: 760px) {
+    #tab-patients > .large { display: block; margin-top: 0; }
+    body[data-tab=patients] .bar-title { opacity: 0; }
+  }
+  /* ---------- model tab ---------- */
+  .stat-row { display: flex; gap: 12px; }
+  .stat { flex: 1; background: var(--card-2); border-radius: 16px; padding: 12px 14px; min-width: 0; }
+  .stat b { display: block; font-size: 28px; font-weight: 700; letter-spacing: -.3px; }
+  .stat span { font-size: 13px; color: var(--secondary); }
+  .mbar { display: grid; grid-template-columns: 150px 1fr 54px; align-items: center; gap: 10px; padding: 8px 0; }
+  .mbar .name { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .mbar .name.me { font-weight: 600; color: var(--pink); }
+  .mbar .track { height: 10px; border-radius: 5px; background: var(--fill); overflow: hidden; }
+  .mbar .fill { height: 100%; border-radius: 5px; background: var(--tertiary); }
+  .mbar .fill.me { background: var(--pink); }
+  .mbar .v { font-size: 15px; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+  .net { width: 100%; height: 140px; margin: 6px 0 4px; }
+  .body-text { font-size: 17px; line-height: 1.38; margin: 0; }
+
+  .model-grid { display: grid; gap: 16px; }
+  .mcol { display: flex; flex-direction: column; gap: 16px; }
+  @media (min-width: 1000px) {
+    #tab-model { max-width: 1240px; width: 100%; }
+    body[data-tab=model] { --cw: 1240px; }
+    body[data-tab=model] main { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; padding-top: 60px; padding-bottom: 96px; }
+    body[data-tab=model] .bar-title { opacity: 1; }
+    #tab-model > .large { display: none; }
+    .model-grid { grid-template-columns: 1fr 1fr; gap: clamp(14px, 2vh, 20px); align-items: stretch; }
+    .mcol { gap: clamp(14px, 2vh, 20px); }
+    .mcol:first-child > .card:first-child, .mcol:last-child > .card:last-child { flex: 1; }
+    #tab-model .net { height: clamp(120px, 22vh, 190px); }
+    #tab-model .mbar { padding: clamp(5px, 1vh, 9px) 0; }
+  }
+  @media (min-width: 1000px) and (min-height: 760px) {
+    #tab-model > .large { display: block; margin-top: 0; }
+    body[data-tab=model] .bar-title { opacity: 0; }
+  }
+  /* ---------- floating glass tab bar ---------- */
+  .tabbar { position: fixed; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 25;
+    display: flex; padding: 5px; border-radius: 99px; isolation: isolate;
+    background: rgba(255,255,255,.14);
+    -webkit-backdrop-filter: blur(8px) saturate(180%); backdrop-filter: blur(8px) saturate(180%);
+    box-shadow:
+      inset 0 0 0 1px rgba(255,255,255,.55),
+      inset 1.5px 2px 0 -1px rgba(255,255,255,.95),
+      inset -1.5px -2px 0 -1px rgba(255,255,255,.8),
+      inset -3px -8px 1px -6px rgba(255,255,255,.6),
+      inset -.3px -1px 4px 0 rgba(0,0,0,.12),
+      inset -1.5px 2.5px 0 -2px rgba(0,0,0,.18),
+      inset 0 3px 4px -2px rgba(0,0,0,.16),
+      inset 2px -6.5px 1px -4px rgba(0,0,0,.08),
+      0 1px 5px rgba(0,0,0,.08),
+      0 8px 24px rgba(0,0,0,.1); }
+  /* faint specular sheen on the upper half */
+  .tabbar::before { content: ""; position: absolute; inset: 1px; border-radius: inherit; pointer-events: none; z-index: -1;
+    background: linear-gradient(180deg, rgba(255,255,255,.35) 0%, rgba(255,255,255,0) 50%); }
+  /* sliding glass lens behind the selected tab */
+  .tab-lens { position: absolute; top: 5px; bottom: 5px; left: 5px; width: 104px; border-radius: 99px; z-index: -1;
+    background: rgba(118,118,128,.13);
+    box-shadow: inset 0 0 0 .5px rgba(255,255,255,.5), inset 1px 1.5px 0 -1px rgba(255,255,255,.9), inset 0 -1px 2px rgba(0,0,0,.05);
+    transition: transform .45s cubic-bezier(.3,1.3,.5,1), width .3s; }
+  .tab { width: 104px; height: 58px; border-radius: 99px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    font-size: 11px; font-weight: 600; color: rgba(0,0,0,.82); transition: color .25s; position: relative; }
+  .tab svg { width: 26px; height: 26px; transition: transform .25s; }
+  .tab:active svg { transform: scale(.9); }
+  .tab.on { color: var(--blue); }
+  .toast { position: fixed; left: 50%; bottom: 100px; transform: translate(-50%, 16px); z-index: 30; opacity: 0; pointer-events: none;
+    background: var(--glass); border: .5px solid var(--glass-edge); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px);
+    border-radius: 99px; padding: 10px 18px; font-size: 15px; font-weight: 600; transition: .3s; white-space: nowrap; box-shadow: 0 8px 24px rgba(0,0,0,.2); }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  @media (max-width: 430px) {
+    .card { padding: 18px 16px; }
+    .stepper button { width: 34px; } .num { gap: 6px; } .num input { width: 46px; } .num .unit { min-width: 0; font-size: 13px; }
+    .mbar { grid-template-columns: 138px 1fr 50px; gap: 8px; } .mbar .name { font-size: 14px; }
+    .stat b { font-size: 22px; }
+    .tab { width: 94px; } .tab-lens { width: 94px; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+
+<header class="bar" id="bar">
+  <div class="left"><button class="text-btn" id="resetBtn">Reset</button></div>
+  <div class="bar-title" id="barTitle">Heart Check</div>
+  <div class="right"><button class="round" id="toPatients" aria-label="Load a patient">
+    <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4.2"/><path d="M3.8 20.5c.6-4.2 4-6.9 8.2-6.9s7.6 2.7 8.2 6.9c.1.5-.3.9-.8.9H4.6c-.5 0-.9-.4-.8-.9z"/></svg>
+  </button></div>
+</header>
+
+<main>
+  <!-- ================= CHECK ================= -->
+  <section class="view" id="tab-check">
+    <h1 class="large">Heart Check</h1>
+    <div class="check-grid">
+      <div class="result-col stack">
+        <div class="card" aria-live="polite" style="--accent: var(--pink)">
+          <div class="card-h">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.3 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.4.2.4.8.4 1 0 .7-1.3 2.2-2.4 4.3-2.4 3.7 0 5.8 3.8 4.3 7.2C19.5 16.4 12 21 12 21z"/></svg>
+            Prediction <span class="aside" id="source">New patient</span>
+          </div>
+          <div class="ring-wrap">
+            <div class="ring" id="ring">
+              <svg viewBox="0 0 120 120">
+                <defs>
+                  <linearGradient id="gGreen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5BE37D"/><stop offset="1" stop-color="#28B84C"/></linearGradient>
+                  <linearGradient id="gRed" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF5E7E"/><stop offset="1" stop-color="#FF2D2D"/></linearGradient>
+                </defs>
+                <circle class="ring-track" id="ringTrack" cx="60" cy="60" r="50" fill="none" stroke-width="14"/>
+                <circle class="ring-bar" id="ringBar" cx="60" cy="60" r="50" fill="none" stroke-width="14" stroke-linecap="round"
+                  stroke-dasharray="314.16" stroke-dashoffset="314.16" transform="rotate(-90 60 60)"/>
+              </svg>
+              <div class="ring-val"><b><span id="pct">–</span><small>%</small></b><span>chance</span></div>
+            </div>
+            <div class="verdict" id="verdict">–</div>
+            <div class="verdict-sub" id="verdictSub">&nbsp;</div>
+          </div>
+          <div class="rows" style="margin-top:12px">
+            <div class="row"><div class="lbl">Logistic regression</div><span class="tag" id="lrPct">–</span></div>
+            <div class="row"><div class="lbl">Models agree</div><span id="agree"></span></div>
+            <div class="row" id="actualRow" hidden><div class="lbl">Actual diagnosis</div><span id="actual"></span></div>
+          </div>
+          <div class="actions" style="align-items:center"><button class="capsule" id="loadBtn">Load Patient</button><span style="font-size:12px;color:var(--secondary)">Class project · not medical advice</span></div>
+        </div>
+
+        <div class="card promo" id="promo">
+          <svg class="icon" viewBox="0 0 64 64"><g fill="var(--red)"><rect x="26" y="4" width="12" height="56" rx="6"/><rect x="26" y="4" width="12" height="56" rx="6" transform="rotate(60 32 32)"/><rect x="26" y="4" width="12" height="56" rx="6" transform="rotate(-60 32 32)"/></g></svg>
+          <div>
+            <h3>Try a Real Patient</h3>
+            <p>Load one of 61 patients the network never saw in training, and compare its prediction with the real diagnosis.</p>
+            <button class="capsule" id="promoBtn">Get Started</button>
+          </div>
+          <button class="close" id="promoClose" aria-label="Dismiss"><svg viewBox="0 0 12 12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 2l8 8M10 2l-8 8"/></svg></button>
+        </div>
+      </div>
+
+      <div id="form"><div class="fcol" id="colA"></div><div class="fcol" id="colB"></div></div>
+    </div>
+    <p class="footnote">Class project, not medical advice. Predictions come from a neural network written from scratch in NumPy and trained on 242 Cleveland Clinic patients.</p>
+  </section>
+
+  <!-- ================= PATIENTS ================= -->
+  <section class="view" id="tab-patients" hidden>
+    <h1 class="large">Patients</h1>
+    <div class="pat-grid">
+      <div class="pat-side">
+        <div class="card" style="--accent: var(--blue)">
+          <div class="card-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Find a Patient</div>
+          <div class="search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input id="q" placeholder="Number, age or sex" autocomplete="off">
+          </div>
+          <div class="seg" id="filterSeg" style="margin-top:12px">
+            <button data-v="all" class="on">All</button><button data-v="1">Disease</button><button data-v="0">No Disease</button>
+          </div>
+          <div class="stat-row" style="margin-top:14px">
+            <div class="stat"><b id="stTotal">–</b><span>patients</span></div>
+            <div class="stat"><b id="stRight">–</b><span>predicted right</span></div>
+          </div>
+        </div>
+        <div class="card" style="--accent: var(--indigo)">
+          <div class="card-h"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 2h8l6 6v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm7 1.5V9h5.5z"/></svg>Import a File</div>
+          <div class="drop" id="drop">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V6M8 10l4-4 4 4"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+            <span>Drop a CSV here or</span>
+            <button class="capsule" id="pickFile">Choose File</button>
+          </div>
+          <input type="file" id="fileInput" accept=".data,.csv,.txt" hidden>
+          <p class="footnote" style="margin:10px 2px 0">UCI format: 13 values per row, optionally followed by the diagnosis. "?" for missing.</p>
+        </div>
+      </div>
+      <div class="card pat-list" style="--accent: var(--blue)">
+        <div class="card-h"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="8" r="3.6"/><path d="M2.5 19c.5-3.6 3.2-5.8 6.5-5.8s6 2.2 6.5 5.8c.1.4-.2.8-.7.8H3.2c-.5 0-.8-.4-.7-.8z"/><circle cx="17" cy="9" r="2.8"/><path d="M15.6 13.5c.4-.1.9-.1 1.4-.1 2.7 0 4.8 1.8 5.2 4.6.1.4-.2.7-.6.7h-4.3c-.3-2-1-3.8-1.7-5.2z"/></svg><span id="listTitle">Held-Out Patients</span><span class="aside" id="listCount"></span></div>
+        <div class="seg" id="srcSeg" hidden style="margin:4px 0 8px">
+          <button data-v="test" class="on">Test Patients</button><button data-v="file" id="fileTab">File</button>
+        </div>
+        <div class="list-scroll">
+          <div class="rows list" id="testList"></div>
+          <div class="rows list" id="fileList" hidden></div>
+        </div>
+        <p class="footnote" style="margin:10px 2px 0">Never used in training. The percentage is the network's prediction; the label is the real diagnosis.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= MODEL ================= -->
+  <section class="view" id="tab-model" hidden>
+    <h1 class="large">Model</h1>
+    <div class="model-grid">
+      <div class="mcol">
+      <div class="card" style="--accent: var(--pink)">
+        <div class="card-h">
+          <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="6" r="2.4"/><circle cx="5" cy="18" r="2.4"/><circle cx="12" cy="12" r="2.4"/><circle cx="19" cy="12" r="2.4"/><path d="M5 6l7 6M5 18l7-6M12 12h7" stroke="currentColor" stroke-width="1.6"/></svg>
+          How It Works
+        </div>
+        <svg class="net" id="netSvg" viewBox="0 0 600 140" preserveAspectRatio="xMidYMid meet"></svg>
+        <p class="body-text">13 measurements become <b>20 inputs</b>, pass through <b id="hidTxt">4</b> hidden ReLU units, and come out as one probability. Forward pass, backpropagation and gradient descent are written by hand in NumPy.</p>
+      </div>
+
+      <div class="card promo" style="padding-right:20px">
+        <svg class="icon" viewBox="0 0 64 64"><circle cx="32" cy="32" r="28" fill="var(--orange)"/><rect x="29" y="16" width="6" height="22" rx="3" fill="#fff"/><circle cx="32" cy="46" r="3.6" fill="#fff"/></svg>
+        <div>
+          <h3>Not Medical Advice</h3>
+          <p style="margin:0">A class project trained on 303 patients from one hospital in 1988. It shows how a network learns, not how to diagnose anyone.</p>
+        </div>
+      </div>
+
+      </div>
+      <div class="mcol">
+      <div class="card" style="--accent: var(--green)">
+        <div class="card-h">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm5.2 7.6-6 6.4a1 1 0 0 1-1.5 0l-3-3.1a1 1 0 1 1 1.5-1.4l2.2 2.3 5.3-5.6a1 1 0 0 1 1.5 1.4z"/></svg>
+          Accuracy <span class="aside" id="testN">61 test patients</span>
+        </div>
+        <div class="stat-row">
+          <div class="stat"><b id="sAcc">–</b><span>correct</span></div>
+          <div class="stat"><b id="sRec">–</b><span>sick patients caught</span></div>
+          <div class="stat"><b id="sAuc">–</b><span>ROC-AUC</span></div>
+        </div>
+      </div>
+
+      <div class="card" style="--accent: var(--indigo)">
+        <div class="card-h">
+          <svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="12" width="4" height="9" rx="1.5"/><rect x="10" y="7" width="4" height="14" rx="1.5"/><rect x="17" y="3" width="4" height="18" rx="1.5"/></svg>
+          Compared With Other Models
+        </div>
+        <div id="compare"></div>
+        <p class="footnote" style="margin:8px 0 0">Test accuracy. One patient is worth 1.6 points, so all five are effectively tied.</p>
+      </div>
+
+      </div>
+    </div>
+  </section>
+</main>
+
+<nav class="tabbar" aria-label="Sections">
+  <span class="tab-lens" id="lens" aria-hidden="true"></span>
+  <button class="tab on" data-tab="check">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.3 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.4.2.4.8.4 1 0 .7-1.3 2.2-2.4 4.3-2.4 3.7 0 5.8 3.8 4.3 7.2C19.5 16.4 12 21 12 21z"/></svg>Check</button>
+  <button class="tab" data-tab="patients">
+    <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="8" r="3.6"/><path d="M2.5 19c.5-3.6 3.2-5.8 6.5-5.8s6 2.2 6.5 5.8c.1.4-.2.8-.7.8H3.2c-.5 0-.8-.4-.7-.8z"/><circle cx="17" cy="9" r="2.8"/><path d="M15.6 13.5c.4-.1.9-.1 1.4-.1 2.7 0 4.8 1.8 5.2 4.6.1.4-.2.7-.6.7h-4.3c-.3-2-1-3.8-1.7-5.2z"/></svg>Patients</button>
+  <button class="tab" data-tab="model">
+    <svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="8" height="8" rx="2.2"/><rect x="13" y="3" width="8" height="8" rx="2.2"/><rect x="3" y="13" width="8" height="8" rx="2.2"/><rect x="13" y="13" width="8" height="8" rx="2.2"/></svg>Model</button>
+</nav>
+<div class="toast" id="toast"></div>
+
+<script src="model.js"></script>
+<script src="predict.js"></script>
+<script>
+(function () {
+  const M = window.MODEL;
+  const ORDER = ["age","sex","cp","trestbps","chol","fbs","restecg","thalach","exang","oldpeak","slope","ca","thal"];
+  const DEFAULTS = { age: 54, sex: 1, cp: 3, trestbps: 130, chol: 240, fbs: 0, restecg: 0, thalach: 150, exang: 0, oldpeak: 1.0, slope: 2, ca: 0, thal: 3 };
+  const ICONS = {
+    person: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="7.5" r="4"/><path d="M4 20.5c.6-4.1 3.9-6.8 8-6.8s7.4 2.7 8 6.8c.1.5-.3.9-.8.9H4.8c-.5 0-.9-.4-.8-.9z"/></svg>',
+    symptoms: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5c.6 0 1 .4 1.1 1l1.6 7.3 1.4-3.2c.2-.4.6-.6 1-.6H21a1 1 0 1 1 0 2h-3.2l-2.3 5.3c-.4.9-1.7.8-1.9-.2L12 6.9l-1.7 12.6c-.1 1-1.5 1.2-1.9.2L6.2 13H3a1 1 0 1 1 0-2h3.9c.4 0 .8.2.9.6l1.2 2.8L10.9 3.4c.1-.5.5-.9 1.1-.9z"/></svg>',
+    vitals: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.2c.4 0 .8.2 1 .6 1.8 3 6 7.9 6 11.6a7 7 0 0 1-14 0c0-3.7 4.2-8.6 6-11.6.2-.4.6-.6 1-.6z"/></svg>',
+    exercise: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="14.5" cy="3.8" r="2.3"/><path d="M10.6 7.2l3.6-.6c.6-.1 1.1.2 1.3.7l1.4 3.1 2.5.9a1 1 0 0 1-.6 1.9l-3-1a1 1 0 0 1-.6-.6l-.6-1.3-1.2 3.4 2.6 2.3c.2.2.3.4.3.7l.4 4.4a1 1 0 0 1-2 .2l-.4-4-3-2.5-1.6 3.4a1 1 0 0 1-.7.5l-4.2.8a1 1 0 0 1-.4-2l3.7-.7 3-8.1-1.4.2-1.8 2.4a1 1 0 1 1-1.6-1.2l2-2.7c.2-.2.4-.4.7-.4z"/></svg>',
+    imaging: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 8V5.5A2.5 2.5 0 0 1 5.5 3H8M16 3h2.5A2.5 2.5 0 0 1 21 5.5V8M21 16v2.5a2.5 2.5 0 0 1-2.5 2.5H16M8 21H5.5A2.5 2.5 0 0 1 3 18.5V16"/><circle cx="12" cy="12" r="3.6" fill="currentColor" stroke="none"/></svg>',
+  };
+  const SECTIONS = [
+    { title: "Patient", col: "A", icon: "person", accent: "var(--purple)", rows: [
+      { k: "age", type: "num", label: "Age", unit: "years", min: 18, max: 100, step: 1 },
+      { k: "sex", type: "seg", label: "Sex", opts: [[1, "Male"], [0, "Female"]], inline: true } ] },
+    { title: "Symptoms", col: "A", icon: "symptoms", accent: "var(--indigo)", rows: [
+      { k: "cp", type: "menu", label: "Chest pain", opts: [[1, "Typical angina"], [2, "Atypical angina"], [3, "Non-anginal"], [4, "None (asymptomatic)"]] },
+      { k: "exang", type: "switch", label: "Chest pain during exercise" } ] },
+    { title: "Vitals and Labs", col: "B", icon: "vitals", accent: "var(--red)", rows: [
+      { k: "trestbps", type: "num", label: "Blood pressure", sub: "At rest", unit: "mm Hg", min: 80, max: 220, step: 1 },
+      { k: "chol", type: "num", label: "Cholesterol", unit: "mg/dl", min: 100, max: 600, step: 1 },
+      { k: "fbs", type: "switch", label: "Fasting blood sugar", sub: "Above 120 mg/dl" },
+      { k: "restecg", type: "menu", label: "Resting ECG", opts: [[0, "Normal"], [1, "ST-T abnormality"], [2, "LV hypertrophy"]] } ] },
+    { title: "Exercise Test", col: "B", icon: "exercise", accent: "var(--orange)", rows: [
+      { k: "thalach", type: "num", label: "Max heart rate", unit: "bpm", min: 60, max: 220, step: 1 },
+      { k: "oldpeak", type: "num", label: "ST depression", unit: "mm", min: 0, max: 7, step: 0.1, sub: "Exercise vs. rest" },
+      { k: "slope", type: "seg", label: "ST slope at peak", opts: [[1, "Up"], [2, "Flat"], [3, "Down"]] } ] },
+    { title: "Imaging", col: "A", icon: "imaging", accent: "var(--cyan)", rows: [
+      { k: "ca", type: "seg", label: "Major vessels", sub: "Seen on fluoroscopy", opts: [[0, "0"], [1, "1"], [2, "2"], [3, "3"]] },
+      { k: "thal", type: "seg", label: "Thallium scan", opts: [[3, "Normal"], [6, "Fixed defect"], [7, "Reversible"]] } ] },
+  ];
+
+  let state = { ...DEFAULTS };
+  let loaded = null;
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const fmt = (k, v) => (k === "oldpeak" ? Number(v).toFixed(1) : String(Math.round(v)));
+  const pct1 = (x) => (x * 100).toFixed(1) + "%";
+
+  // ---------- form cards ----------
+  const controls = {};
+  SECTIONS.forEach((sec, si) => {
+    const card = document.createElement("div"); card.className = "card"; card.style.setProperty("--accent", sec.accent); card.style.order = si;
+    card.innerHTML = `<div class="card-h">${ICONS[sec.icon]}${esc(sec.title)}</div><div class="rows"></div>`;
+    const rows = card.querySelector(".rows");
+    sec.rows.forEach((r) => {
+      const row = document.createElement("div"); row.className = "row";
+      const lbl = `<div class="lbl">${esc(r.label)}${r.sub ? `<small>${esc(r.sub)}</small>` : ""}<small class="miss" hidden>Missing in record, using most common value</small></div>`;
+      if (r.type === "num") {
+        row.innerHTML = lbl + `<div class="num"><input type="number" inputmode="decimal" min="${r.min}" max="${r.max}" step="${r.step}" aria-label="${esc(r.label)}"><span class="unit">${esc(r.unit)}</span>
+          <div class="stepper"><button data-d="-1" aria-label="Decrease ${esc(r.label)}">−</button><button data-d="1" aria-label="Increase ${esc(r.label)}">+</button></div></div>`;
+        const input = row.querySelector("input");
+        input.addEventListener("input", () => { const v = parseFloat(input.value); if (!isNaN(v)) set(r.k, v); });
+        input.addEventListener("blur", () => { set(r.k, clamp(state[r.k], r)); sync(); });
+        row.querySelectorAll(".stepper button").forEach((b) => b.addEventListener("click", () => {
+          set(r.k, clamp(Math.round((state[r.k] + r.step * +b.dataset.d) * 10) / 10, r)); sync();
+        }));
+        controls[r.k] = () => { if (document.activeElement !== input) input.value = fmt(r.k, state[r.k]); };
+      } else if (r.type === "seg") {
+        if (!r.inline) row.classList.add("stack-row");
+        row.innerHTML = lbl + `<div class="seg${r.inline ? " small" : ""}" role="radiogroup" aria-label="${esc(r.label)}">${r.opts.map(([v, t]) => `<button role="radio" data-v="${v}">${esc(t)}</button>`).join("")}</div>`;
+        row.querySelectorAll(".seg button").forEach((b) => b.addEventListener("click", () => { set(r.k, +b.dataset.v); sync(); }));
+        controls[r.k] = () => row.querySelectorAll(".seg button").forEach((b) => {
+          const on = state[r.k] === +b.dataset.v; b.classList.toggle("on", on); b.setAttribute("aria-checked", on);
+        });
+      } else if (r.type === "switch") {
+        row.innerHTML = lbl + `<button class="switch" role="switch" aria-label="${esc(r.label)}"></button>`;
+        const sw = row.querySelector(".switch");
+        sw.addEventListener("click", () => { set(r.k, state[r.k] ? 0 : 1); sync(); });
+        controls[r.k] = () => { sw.classList.toggle("on", !!state[r.k]); sw.setAttribute("aria-checked", !!state[r.k]); };
+      } else if (r.type === "menu") {
+        row.innerHTML = lbl + `<label class="menu"><select aria-label="${esc(r.label)}">${r.opts.map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join("")}</select>
+          <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 4.5 3-3 3 3M3 7.5l3 3 3-3"/></svg></label>`;
+        const sel = row.querySelector("select");
+        sel.addEventListener("change", () => { set(r.k, +sel.value); sync(); });
+        controls[r.k] = () => { sel.value = state[r.k] == null ? "" : String(state[r.k]); };
+      }
+      const miss = row.querySelector(".miss"), base = controls[r.k];
+      controls[r.k] = () => { base(); miss.hidden = state[r.k] != null; };
+      rows.appendChild(row);
+    });
+    $("col" + sec.col).appendChild(card);
+  });
+
+  function clamp(v, r) { return v == null || isNaN(v) ? DEFAULTS[r.k] : Math.min(r.max, Math.max(r.min, v)); }
+  function set(k, v) { if (state[k] === v) return; state[k] = v; if (loaded) loaded.edited = true; update(); }
+  function sync() { Object.values(controls).forEach((f) => f()); }
+
+  // ---------- result ----------
+  function update() {
+    const p = Predict.predictNN(state, M), q = Predict.predictLR(state, M), likely = p >= 0.5;
+    $("pct").textContent = Math.round(p * 100);
+    $("ringBar").style.strokeDashoffset = (314.16 * (1 - Math.max(p, 0.004))).toFixed(2);
+    $("ringBar").style.stroke = likely ? "url(#gRed)" : "url(#gGreen)";
+    $("ringTrack").style.stroke = likely ? "rgba(255,59,48,.16)" : "rgba(52,199,89,.16)";
+    $("verdict").textContent = likely ? "Heart disease likely" : "Heart disease unlikely";
+    $("verdict").style.color = likely ? "var(--red)" : "var(--green)";
+    const conf = Math.abs(p - 0.5) * 2;
+    $("verdictSub").textContent = conf > 0.6 ? "The model is confident." : conf > 0.25 ? "The model is moderately confident." : "Borderline: close to 50 / 50.";
+    $("lrPct").textContent = Math.round(q * 100) + "%";
+    $("agree").innerHTML = ((q >= 0.5) === likely) ? `<span class="pill good">Yes</span>` : `<span class="pill bad">No</span>`;
+    if (loaded && loaded.actual != null && !loaded.edited) {
+      $("actualRow").hidden = false;
+      const right = (loaded.actual === 1) === likely;
+      $("actual").innerHTML = `<span class="tag">${loaded.actual ? "Disease" : "No disease"}</span> <span class="pill ${right ? "good" : "bad"}">${right ? "✓ Correct" : "✗ Wrong"}</span>`;
+    } else $("actualRow").hidden = true;
+    $("source").textContent = loaded ? loaded.label + (loaded.edited ? " · edited" : "") : "New patient";
+  }
+  function loadPatient(values, label, actual) {
+    state = {}; ORDER.forEach((k) => (state[k] = values[k] == null ? null : +values[k]));
+    loaded = { label, actual: actual == null ? null : +actual, edited: false };
+    sync(); update(); go("check"); toast(`Loaded ${label}`);
+  }
+  $("resetBtn").addEventListener("click", () => { state = { ...DEFAULTS }; loaded = null; sync(); update(); });
+
+  // ---------- tabs ----------
+  const TITLES = { check: "Heart Check", patients: "Patients", model: "Model" };
+  const onScroll = () => $("bar").classList.toggle("solid", scrollY > 30);
+  function go(tab) {
+    document.body.dataset.tab = tab;
+    document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("on", t.dataset.tab === tab));
+    const on = document.querySelector(`.tab[data-tab="${tab}"]`);
+    $("lens").style.width = on.offsetWidth + "px";
+    $("lens").style.transform = `translateX(${on.offsetLeft - 5}px)`;
+    ["check", "patients", "model"].forEach((t) => ($("tab-" + t).hidden = t !== tab));
+    $("barTitle").textContent = TITLES[tab];
+    $("resetBtn").style.visibility = tab === "check" ? "visible" : "hidden";
+    $("toPatients").style.visibility = tab === "patients" ? "hidden" : "visible";
+    scrollTo({ top: 0 }); onScroll();
+  }
+  document.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () => go(t.dataset.tab)));
+  ["toPatients", "loadBtn", "promoBtn"].forEach((id) => $(id).addEventListener("click", () => go("patients")));
+  $("promoClose").addEventListener("click", () => ($("promo").hidden = true));
+  addEventListener("scroll", onScroll, { passive: true });
+
+  // ---------- patients ----------
+  const chev = `<svg class="chev" viewBox="0 0 8 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m1.5 1.5 5 5-5 5"/></svg>`;
+  const CP = ["", "typical angina", "atypical angina", "non-anginal", "no chest pain"];
+  function patientRow(p, label, onClick) {
+    const b = document.createElement("button"); b.className = "row prow";
+    const v = p.values, risk = Predict.predictNN(v, M);
+    const dx = p.actual == null ? "" : `<span class="pill ${p.actual ? "bad" : "good"}">${p.actual ? "Disease" : "No disease"}</span>`;
+    b.innerHTML = `<div class="lbl">${esc(label)}<small>${v.age != null ? Math.round(v.age) + " y" : "age ?"} · ${v.sex === 1 ? "male" : v.sex === 0 ? "female" : "sex ?"} · ${esc(CP[v.cp] || "chest pain ?")}</small></div>
+      <span class="risk" style="color:${risk >= .5 ? "var(--red)" : "var(--green)"}">${Math.round(risk * 100)}%</span>${dx}${chev}`;
+    b.addEventListener("click", onClick);
+    return b;
+  }
+  let filter = "all";
+  function renderTest() {
+    const q = $("q").value.trim().toLowerCase(), list = $("testList");
+    list.innerHTML = "";
+    const items = M.patients.filter((p) => (filter === "all" || String(p.actual) === filter) && (!q || q.split(/\s+/).every((t) =>
+      `patient ${p.id} #${p.id} ${p.values.age} ${p.values.sex === 1 ? "male" : "female"}`.includes(t))));
+    if (!$("testList").hidden) $("listCount").textContent = items.length === M.patients.length ? `${items.length}` : `${items.length} of ${M.patients.length}`;
+    if (!items.length) list.innerHTML = `<div class="empty">No matching patients</div>`;
+    items.forEach((p) => list.appendChild(patientRow(p, `Patient #${p.id}`, () => loadPatient(p.values, `Patient #${p.id}`, p.actual))));
+  }
+  $("q").addEventListener("input", renderTest);
+  $("filterSeg").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
+    $("filterSeg").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
+    filter = b.dataset.v; showSource("test"); renderTest();
+  }));
+  let fileName = "", fileRows = 0;
+  function showSource(src) {
+    $("srcSeg").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x.dataset.v === src));
+    $("testList").hidden = src !== "test"; $("fileList").hidden = src !== "file";
+    $("listTitle").textContent = src === "test" ? "Held-Out Patients" : fileName;
+    if (src === "file") $("listCount").textContent = String(fileRows);
+  }
+  $("srcSeg").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => { showSource(b.dataset.v); if (b.dataset.v === "test") renderTest(); }));
+  const right = M.patients.filter((p) => (p.nn_prob >= 0.5) === (p.actual === 1)).length;
+  $("stTotal").textContent = M.patients.length;
+  $("stRight").textContent = `${right}/${M.patients.length}`;
+
+  function readFile(f) {
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const rows = [];
+      String(reader.result).split(/\r?\n/).forEach((line, i) => {
+        const t = line.split(/[,;\t]/).map((s) => s.trim());
+        if (t.length < 13) return;
+        const nums = t.slice(0, 14).map((s) => (s === "?" || s === "" ? null : Number(s)));
+        if (nums.slice(0, 13).some((n) => n !== null && isNaN(n)) || nums[0] == null) return;
+        const values = {}; ORDER.forEach((k, j) => (values[k] = nums[j]));
+        if (!["sex", "fbs", "exang"].every((k) => values[k] === 0 || values[k] === 1) || !(values.cp >= 1 && values.cp <= 4)) return;
+        rows.push({ values, actual: t.length >= 14 && nums[13] != null ? (nums[13] > 0 ? 1 : 0) : null, line: i + 1 });
+      });
+      const list = $("fileList"); list.innerHTML = "";
+      fileName = f.name; fileRows = rows.length;
+      $("fileTab").textContent = f.name.length > 22 ? f.name.slice(0, 20) + "…" : f.name;
+      $("srcSeg").hidden = false;
+      if (!rows.length) list.innerHTML = `<div class="empty">No usable rows. Each row needs 13 comma-separated values in the UCI order.</div>`;
+      rows.slice(0, 500).forEach((r) => list.appendChild(patientRow(r, `Row ${r.line}`, () => loadPatient(r.values, `${f.name}, row ${r.line}`, r.actual))));
+      showSource("file");
+      toast(rows.length ? `Imported ${rows.length} patients` : "No usable rows in file");
+    };
+    reader.readAsText(f);
+  }
+  $("pickFile").addEventListener("click", () => $("fileInput").click());
+  $("fileInput").addEventListener("change", (e) => { readFile(e.target.files[0]); e.target.value = ""; });
+  const drop = $("drop");
+  ["dragenter", "dragover"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("over"); }));
+  ["dragleave", "drop"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
+  drop.addEventListener("drop", (e) => readFile(e.dataTransfer.files[0]));
+
+  // ---------- model tab ----------
+  const nn = M.all_models["Neural Network (scratch)"].test;
+  $("sAcc").textContent = pct1(nn.accuracy); $("sRec").textContent = pct1(nn.recall); $("sAuc").textContent = nn.roc_auc.toFixed(3);
+  $("testN").textContent = `${M.split.test} test patients`;
+  $("hidTxt").textContent = M.nn.hidden_sizes.join(" + ");
+  const SHORT = { "Neural Network (scratch)": "Your neural net", "Logistic Regression": "Logistic regression", "Random Forest": "Random forest", "SVM (RBF)": "SVM", "k-Nearest Neighbors": "k-NN" };
+  $("compare").innerHTML = Object.entries(M.all_models).map(([n, m]) => {
+    const me = n.startsWith("Neural"), a = m.test.accuracy;
+    return `<div class="mbar"><span class="name${me ? " me" : ""}">${SHORT[n] || esc(n)}</span><div class="track"><div class="fill${me ? " me" : ""}" style="width:${(((a - .5) / .5) * 100).toFixed(1)}%"></div></div><span class="v">${pct1(a)}</span></div>`;
+  }).join("");
+  (function () {
+    const cols = [{ x: 90, n: 6, c: "var(--purple)", t: "20 inputs" }, { x: 300, n: M.nn.hidden_sizes[0] || 4, c: "var(--pink)", t: "ReLU" }, { x: 510, n: 1, c: "var(--red)", t: "sigmoid" }];
+    const ys = (n) => Array.from({ length: n }, (_, i) => (n === 1 ? 60 : 12 + (96 * i) / (n - 1)));
+    let s = "";
+    for (let c = 0; c < 2; c++) for (const a of ys(cols[c].n)) for (const b of ys(cols[c + 1].n))
+      s += `<line x1="${cols[c].x}" y1="${a}" x2="${cols[c + 1].x}" y2="${b}" stroke="var(--tertiary)" stroke-width="1"/>`;
+    cols.forEach((c) => { ys(c.n).forEach((y) => (s += `<circle cx="${c.x}" cy="${y}" r="9" fill="${c.c}"/>`));
+      s += `<text x="${c.x}" y="136" text-anchor="middle" font-size="13" fill="var(--secondary)" font-family="-apple-system, sans-serif">${c.t}</text>`; });
+    $("netSvg").innerHTML = s;
+  })();
+
+  let tt;
+  function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("show"), 1800); }
+
+  document.body.dataset.tab = "check";
+  requestAnimationFrame(() => go("check"));
+  renderTest(); sync(); update(); onScroll();
+})();
+</script>
+</body>
+</html>
