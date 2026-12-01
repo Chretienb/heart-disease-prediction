@@ -192,6 +192,17 @@
     #tab-patients > .large { display: block; margin-top: 0; }
     body[data-tab=patients] .bar-title { opacity: 0; }
   }
+  /* phones and small tablets: one clean column, most useful card first */
+  .pat-grid { grid-template-columns: minmax(0, 1fr); }
+  .pat-list, .pat-side, .pat-side .card { min-width: 0; }
+  .net-labels { display: grid; grid-template-columns: 30% 40% 30%; text-align: center; font-size: 13px; color: var(--secondary); margin-top: -2px; }
+  @media (max-width: 999px) {
+    .pat-grid { display: flex; flex-direction: column; gap: 16px; }
+    .pat-side { display: contents; }
+    .pat-side > .card:first-child { order: 1; }
+    .pat-list { order: 2; }
+    .pat-side > .card:last-child { order: 3; }
+  }
   /* ---------- model tab ---------- */
   .stat-row { display: flex; gap: 12px; }
   .stat { flex: 1; background: var(--card-2); border-radius: 16px; padding: 12px 14px; min-width: 0; }
@@ -203,7 +214,7 @@
   .mbar .fill { height: 100%; border-radius: 5px; background: var(--tertiary); }
   .mbar .fill.me { background: var(--pink); }
   .mbar .v { font-size: 15px; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
-  .net { width: 100%; height: 140px; margin: 6px 0 4px; }
+  .net { width: 100%; height: auto; aspect-ratio: 5 / 1; margin: 10px 0 6px; }
   .body-text { font-size: 17px; line-height: 1.38; margin: 0; }
 
   .model-grid { display: grid; gap: 16px; }
@@ -217,12 +228,31 @@
     .model-grid { grid-template-columns: 1fr 1fr; gap: clamp(14px, 2vh, 20px); align-items: stretch; }
     .mcol { gap: clamp(14px, 2vh, 20px); }
     .mcol:first-child > .card:first-child, .mcol:last-child > .card:last-child { flex: 1; }
-    #tab-model .net { height: clamp(120px, 22vh, 190px); }
     #tab-model .mbar { padding: clamp(5px, 1vh, 9px) 0; }
   }
   @media (min-width: 1000px) and (min-height: 760px) {
     #tab-model > .large { display: block; margin-top: 0; }
     body[data-tab=model] .bar-title { opacity: 0; }
+  }
+  @media (max-width: 999px) {
+    .model-grid { display: flex; flex-direction: column; gap: 16px; }
+    .mcol { display: contents; }
+    .mcol:first-child > .card:first-child { order: 1; }
+    .mcol:last-child > .card:first-child { order: 2; }
+    .mcol:last-child > .card:last-child { order: 3; }
+    .mcol:first-child > .card:last-child { order: 4; }
+  }
+  @media (max-width: 430px) {
+    .prow { gap: 8px; }
+    .prow .risk { width: 40px; font-size: 14px; }
+    .prow .pill { font-size: 12px; padding: 3px 8px; }
+    .stat-row { gap: 8px; }
+    .stat { padding: 12px; }
+    .stat b { font-size: 21px; }
+    .stat span { font-size: 12px; }
+    .drop { padding: 16px 12px; }
+    .promo { grid-template-columns: 48px 1fr; gap: 14px; }
+    .promo .icon { width: 48px; height: 48px; }
   }
   /* ---------- floating glass tab bar ---------- */
   .tabbar { position: fixed; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 25;
@@ -382,7 +412,8 @@
           <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="6" r="2.4"/><circle cx="5" cy="18" r="2.4"/><circle cx="12" cy="12" r="2.4"/><circle cx="19" cy="12" r="2.4"/><path d="M5 6l7 6M5 18l7-6M12 12h7" stroke="currentColor" stroke-width="1.6"/></svg>
           How It Works
         </div>
-        <svg class="net" id="netSvg" viewBox="0 0 600 140" preserveAspectRatio="xMidYMid meet"></svg>
+        <svg class="net" id="netSvg" viewBox="0 0 600 120" preserveAspectRatio="xMidYMid meet"></svg>
+        <div class="net-labels"><span>20 inputs</span><span>4 ReLU units</span><span>sigmoid</span></div>
         <p class="body-text">13 measurements become <b>20 inputs</b>, pass through <b id="hidTxt">4</b> hidden ReLU units, and come out as one probability. Forward pass, backpropagation and gradient descent are written by hand in NumPy.</p>
       </div>
 
@@ -403,7 +434,7 @@
         </div>
         <div class="stat-row">
           <div class="stat"><b id="sAcc">–</b><span>correct</span></div>
-          <div class="stat"><b id="sRec">–</b><span>sick patients caught</span></div>
+          <div class="stat"><b id="sRec">–</b><span>sick caught</span></div>
           <div class="stat"><b id="sAuc">–</b><span>ROC-AUC</span></div>
         </div>
       </div>
@@ -659,7 +690,7 @@
     for (let c = 0; c < 2; c++) for (const a of ys(cols[c].n)) for (const b of ys(cols[c + 1].n))
       s += `<line x1="${cols[c].x}" y1="${a}" x2="${cols[c + 1].x}" y2="${b}" stroke="var(--tertiary)" stroke-width="1"/>`;
     cols.forEach((c) => { ys(c.n).forEach((y) => (s += `<circle cx="${c.x}" cy="${y}" r="9" fill="${c.c}"/>`));
-      s += `<text x="${c.x}" y="136" text-anchor="middle" font-size="13" fill="var(--secondary)" font-family="-apple-system, sans-serif">${c.t}</text>`; });
+    });
     $("netSvg").innerHTML = s;
   })();
 
