@@ -28,6 +28,8 @@ web app that runs the trained network in the browser.
 
 ## Run it
 
+The whole project, with outputs, is in **[heart_disease_prediction.ipynb](heart_disease_prediction.ipynb)** (opens on GitHub without installing anything). To run it from the command line instead:
+
 ```bash
 pip install -r requirements.txt
 python3 src/run_experiments.py   # all experiments, ~75 s; writes results/ and figures/
@@ -56,6 +58,7 @@ Then open `web/index.html` in a browser. It runs offline, with no server.
 
 | Path | Contents |
 |---|---|
+| `heart_disease_prediction.ipynb` | The full project as a Jupyter notebook, with outputs |
 | `src/mlp.py` | The from-scratch network and gradient check |
 | `src/run_experiments.py` | Preprocessing, tuning, evaluation, experiments, figures |
 | `src/export_model.py` | Exports the trained network for the web app |
